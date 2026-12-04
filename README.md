@@ -10,16 +10,27 @@ in the word.
 With a JDK installed, compile and launch from this folder:
 
 ```text
-javac main.java
-java main
+javac -cp "lib\sqlite-jdbc-3.54.1.0.jar" -d . src\*.java
+java -cp ".;lib\sqlite-jdbc-3.54.1.0.jar" src.main
 ```
+
+The database code is in `src/DatabaseManager.java`, `src/User.java`, and
+`src/UserDAO.java`. Create a `DatabaseManager` to create `wordle.db` (in the
+current working directory) and initialize the `users` table, then pass it to
+`UserDAO` to access user records. Database methods propagate `SQLException` so
+the application can report database failures.
+
+`UserDAO.validateLogin` compares an already-encoded hash with the stored hash;
+it does not hash passwords. Use a password-hashing algorithm with a unique salt
+and verify the submitted password against the stored encoded hash in the
+authentication layer. Do not store or compare plaintext passwords.
 
 Use the keyboard or the on-screen keys to enter a guess. Press Enter to submit,
 Backspace or DEL to remove a letter, and **New game** to start over. Guesses
-must be in [words.txt](words.txt), which provides both possible answers and
-valid guesses. Add five-letter words to that file, separated by spaces or
+must be in [src/words.txt](src/words.txt), which provides both possible answers
+and valid guesses. Add five-letter words to that file, separated by spaces or
 newlines. Blank lines and lines beginning with `#` are ignored. Entries are
 case-insensitive; duplicates are ignored.
 
-Keep `words.txt` in the folder where you run `java main`. If the file is
-missing or contains an invalid entry, the game displays an error on startup.
+Run the game from the project root so it can find `src/words.txt`. If the file
+is missing or contains an invalid entry, the game displays an error on startup.

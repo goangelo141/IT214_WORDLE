@@ -82,7 +82,7 @@ public class main {
                     System.err.println("Could not apply the system look and feel: " + exception.getMessage());
                 }
                 try {
-                    new main(loadWords(Paths.get("words.txt")));
+                    new main(loadWords(Paths.get("src", "words.txt")));
                 } catch (IOException exception) {
                     JOptionPane.showMessageDialog(
                         null,
