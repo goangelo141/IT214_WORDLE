@@ -68,8 +68,7 @@ public class main {
     public main(List<String> words) {
         this.words = words;
         this.validWords = new HashSet<String>(words);
-        buildInterface();
-        startNewGame();
+        showLoginScreen();
     }
 
     public static void main(String[] args) {
@@ -132,6 +131,27 @@ public class main {
         return Collections.unmodifiableList(loadedWords);
     }
 
+    private void showLoginScreen() {
+        frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        frame.setMinimumSize(new Dimension(390, 650));
+
+        LoginPanel loginPanel = new LoginPanel(
+            this::showGameScreen,
+            () -> {},
+            () -> {}
+        );
+
+        frame.setContentPane(loginPanel);
+        frame.setSize(460, 690);
+        frame.setLocationRelativeTo(null);
+        frame.setVisible(true);
+    }
+
+    private void showGameScreen() {
+        buildInterface();
+        startNewGame();
+    }
+
     private void buildInterface() {
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         frame.setMinimumSize(new Dimension(390, 650));
@@ -190,10 +210,9 @@ public class main {
 
         frame.setContentPane(content);
         installKeyboardBindings();
-        frame.pack();
-        frame.setSize(460, 690);
-        frame.setLocationRelativeTo(null);
-        frame.setVisible(true);
+        frame.revalidate();
+        frame.repaint();
+        content.requestFocusInWindow();
     }
 
     private JPanel createKeyboardRow(String letters) {
