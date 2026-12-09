@@ -10,8 +10,9 @@ in the word.
 With a JDK installed, compile and launch from this folder:
 
 ```text
-javac -cp "lib\sqlite-jdbc-3.54.1.0.jar" -d . src\*.java
-java -cp ".;lib\sqlite-jdbc-3.54.1.0.jar" src.main
+mkdir bin
+javac -cp "lib\sqlite-jdbc-3.54.1.0.jar" -d bin src\*.java
+java -cp "bin;lib\sqlite-jdbc-3.54.1.0.jar" src.Game
 ```
 
 The database code is in `src/DatabaseManager.java`, `src/User.java`, and

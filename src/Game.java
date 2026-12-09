@@ -33,7 +33,7 @@ import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 
-public class main {
+public class Game {
     private static final int WORD_LENGTH = 5;
     private static final int MAX_ATTEMPTS = 6;
 
@@ -65,7 +65,7 @@ public class main {
         EMPTY, ABSENT, PRESENT, CORRECT
     }
 
-    public main(List<String> words) {
+    public Game(List<String> words) {
         this.words = words;
         this.validWords = new HashSet<String>(words);
         showLoginScreen();
@@ -81,7 +81,7 @@ public class main {
                     System.err.println("Could not apply the system look and feel: " + exception.getMessage());
                 }
                 try {
-                    new main(loadWords(Paths.get("src", "words.txt")));
+                    new Game(loadWords(Paths.get("src", "words.txt")));
                 } catch (IOException exception) {
                     JOptionPane.showMessageDialog(
                         null,
