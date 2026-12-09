@@ -29,6 +29,7 @@ public class Game {
 
     private final JFrame frame = new JFrame("Word Guess");
     private final JLabel statusLabel = new JLabel("Guess the 5-letter word", SwingConstants.CENTER);
+    private final JLabel streakLabel = new JLabel("Streak: 0", SwingConstants.CENTER);
     private final JLabel[][] tiles = new JLabel[MAX_ATTEMPTS][WORD_LENGTH];
     private final TileState[][] tileStates = new TileState[MAX_ATTEMPTS][WORD_LENGTH];
     private final Map<Character, JButton> letterKeys = new HashMap<Character, JButton>();
@@ -40,6 +41,7 @@ public class Game {
 
     private String answer;
     private int attempts;
+    private int currentStreak;
     private boolean gameOver;
 
     private enum TileState {
@@ -191,7 +193,17 @@ public class Game {
         JLabel title = new JLabel("WORD GUESS", SwingConstants.CENTER);
         title.setForeground(Color.WHITE);
         title.setFont(new Font("Arial", Font.BOLD, 25));
-        header.add(title, BorderLayout.CENTER);
+
+        JPanel titlePanel = new JPanel();
+        titlePanel.setBackground(BACKGROUND);
+        titlePanel.setLayout(new BoxLayout(titlePanel, BoxLayout.Y_AXIS));
+        title.setAlignmentX(JLabel.CENTER_ALIGNMENT);
+        titlePanel.add(title);
+        streakLabel.setForeground(Color.WHITE);
+        streakLabel.setFont(new Font("Arial", Font.PLAIN, 12));
+        streakLabel.setAlignmentX(JLabel.CENTER_ALIGNMENT);
+        titlePanel.add(streakLabel);
+        header.add(titlePanel, BorderLayout.CENTER);
 
         JButton newGameButton = new JButton("New game");
         newGameButton.setFocusable(false);
@@ -385,13 +397,21 @@ public class Game {
 
         if (guess.equals(answer.toLowerCase(Locale.ROOT))) {
             gameOver = true;
+            currentStreak++;
+            updateStreakDisplay();
             setStatus("Great job! You got it.", Color.WHITE);
         } else if (attempts == MAX_ATTEMPTS) {
             gameOver = true;
+            currentStreak = 0;
+            updateStreakDisplay();
             setStatus("The word was " + answer, Color.WHITE);
         } else {
             setStatus("Try again  •  " + (MAX_ATTEMPTS - attempts) + " guesses left", Color.WHITE);
         }
+    }
+
+    private void updateStreakDisplay() {
+        streakLabel.setText("Streak: " + currentStreak);
     }
 
     private TileState[] evaluateGuess(String guess, String target) {
