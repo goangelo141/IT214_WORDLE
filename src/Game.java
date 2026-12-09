@@ -182,6 +182,12 @@ public class Game {
 
         JPanel header = new JPanel(new BorderLayout());
         header.setBackground(BACKGROUND);
+
+        JButton gameHomeButton = new JButton("Home");
+        gameHomeButton.setFocusable(false);
+        gameHomeButton.addActionListener(event -> showHomeScreen());
+        header.add(gameHomeButton, BorderLayout.WEST);
+
         JLabel title = new JLabel("WORD GUESS", SwingConstants.CENTER);
         title.setForeground(Color.WHITE);
         title.setFont(new Font("Arial", Font.BOLD, 25));
