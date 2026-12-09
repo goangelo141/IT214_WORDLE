@@ -1,15 +1,17 @@
-package src;
+package src.panels;
 
 import java.awt.*;
 import java.awt.event.*;
 import java.util.Objects;
-import java.util.function.BiConsumer;
 import javax.swing.*;
 import javax.swing.plaf.basic.BasicButtonUI;
 import javax.swing.plaf.basic.BasicPasswordFieldUI;
 import javax.swing.plaf.basic.BasicTextFieldUI;
 
-public final class RegistrationPanel extends JPanel {
+/**
+ * Dark-themed login screen matching the Word Guess UI mockup.
+ */
+public final class LoginPanel extends JPanel {
     private static final long serialVersionUID = 1L;
     private static final Color BACKGROUND = new Color(18, 18, 19);
     private static final Color INPUT_BORDER = new Color(68, 68, 70);
@@ -24,9 +26,10 @@ public final class RegistrationPanel extends JPanel {
     private final PlaceholderTextField usernameField;
     private final PlaceholderPasswordField passwordField;
 
-    public RegistrationPanel(BiConsumer<String, char[]> onRegister, Runnable onBack) {
+    public LoginPanel(Runnable onLogin, Runnable onRegister, Runnable onForgotPassword) {
+        Objects.requireNonNull(onLogin, "onLogin");
         Objects.requireNonNull(onRegister, "onRegister");
-        Objects.requireNonNull(onBack, "onBack");
+        Objects.requireNonNull(onForgotPassword, "onForgotPassword");
 
         setBackground(BACKGROUND);
         setLayout(new GridBagLayout());
@@ -50,28 +53,27 @@ public final class RegistrationPanel extends JPanel {
         passwordField = new PlaceholderPasswordField("Password");
         configureInputField(passwordField);
         form.add(passwordField);
-        form.add(Box.createVerticalStrut(18));
+        form.add(Box.createVerticalStrut(8));
 
-        JButton registerButton = createActionButton("REGISTER", () -> onRegister.accept(
-            usernameField.getText().trim(),
-            passwordField.getPassword()
-        ));
-        form.add(registerButton);
-        form.add(Box.createVerticalStrut(30));
+        JPanel linksRow = new JPanel(new BorderLayout());
+        linksRow.setBackground(BACKGROUND);
+        linksRow.setPreferredSize(new Dimension(FIELD_WIDTH, 22));
+        linksRow.setMaximumSize(new Dimension(FIELD_WIDTH, 22));
+        linksRow.setAlignmentX(CENTER_ALIGNMENT);
 
-        JButton backLink = createTextLink("Already have an account? Login", SwingConstants.CENTER, onBack);
-        form.add(backLink);
+        JButton registerLink = createTextLink("Register Now", SwingConstants.LEFT, onRegister);
+        JButton forgotLink = createTextLink("Forgot Password?", SwingConstants.RIGHT, onForgotPassword);
+        linksRow.add(registerLink, BorderLayout.WEST);
+        linksRow.add(forgotLink, BorderLayout.EAST);
+        form.add(linksRow);
+        form.add(Box.createVerticalStrut(38));
 
-        addCenteredForm(form);
+        JButton enterButton = createEnterButton(onLogin);
+        form.add(enterButton);
 
-        usernameField.addActionListener(event -> passwordField.requestFocusInWindow());
-        passwordField.addActionListener(event -> onRegister.accept(
-            usernameField.getText().trim(),
-            passwordField.getPassword()
-        ));
-    }
+        usernameField.addActionListener(e -> passwordField.requestFocusInWindow());
+        passwordField.addActionListener(e -> onLogin.run());
 
-    private void addCenteredForm(JPanel form) {
         GridBagConstraints gbc = new GridBagConstraints();
         gbc.gridx = 0;
         gbc.gridy = 0;
@@ -88,6 +90,14 @@ public final class RegistrationPanel extends JPanel {
         add(Box.createVerticalGlue(), gbc);
     }
 
+    public String getUsername() {
+        return usernameField.getText().trim();
+    }
+
+    public char[] getPassword() {
+        return passwordField.getPassword();
+    }
+
     private void configureInputField(JTextField field) {
         Dimension size = new Dimension(FIELD_WIDTH, FIELD_HEIGHT);
         field.setPreferredSize(size);
@@ -101,14 +111,14 @@ public final class RegistrationPanel extends JPanel {
         field.setOpaque(true);
         setFieldBorder(field, INPUT_BORDER);
 
-        field.addFocusListener(new FocusAdapter() {
+        field.addFocusListener(new java.awt.event.FocusAdapter() {
             @Override
-            public void focusGained(FocusEvent event) {
+            public void focusGained(java.awt.event.FocusEvent e) {
                 setFieldBorder(field, INPUT_FOCUS_BORDER);
             }
 
             @Override
-            public void focusLost(FocusEvent event) {
+            public void focusLost(java.awt.event.FocusEvent e) {
                 setFieldBorder(field, INPUT_BORDER);
             }
         });
@@ -133,27 +143,26 @@ public final class RegistrationPanel extends JPanel {
         link.setFocusPainted(false);
         link.setBorder(BorderFactory.createEmptyBorder(0, 0, 0, 0));
         link.setHorizontalAlignment(horizontalAlignment);
-        link.setAlignmentX(CENTER_ALIGNMENT);
         link.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        link.addActionListener(event -> action.run());
+        link.addActionListener(e -> action.run());
         link.addMouseListener(new MouseAdapter() {
             @Override
-            public void mouseEntered(MouseEvent event) {
+            public void mouseEntered(MouseEvent e) {
                 link.setForeground(LINK_HOVER_COLOR);
             }
 
             @Override
-            public void mouseExited(MouseEvent event) {
+            public void mouseExited(MouseEvent e) {
                 link.setForeground(Color.WHITE);
             }
         });
         return link;
     }
 
-    private JButton createActionButton(String text, Runnable action) {
-        JButton button = new JButton(text);
+    private JButton createEnterButton(Runnable onLogin) {
+        JButton button = new JButton("ENTER");
         button.setUI(new BasicButtonUI());
-        Dimension size = new Dimension(150, 40);
+        Dimension size = new Dimension(112, 40);
         button.setPreferredSize(size);
         button.setMaximumSize(size);
         button.setMinimumSize(size);
@@ -165,27 +174,26 @@ public final class RegistrationPanel extends JPanel {
         button.setBorderPainted(false);
         button.setFocusPainted(false);
         button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        button.addActionListener(event -> action.run());
+        button.addActionListener(e -> onLogin.run());
         button.addMouseListener(new MouseAdapter() {
             @Override
-            public void mouseEntered(MouseEvent event) {
+            public void mouseEntered(MouseEvent e) {
                 button.setBackground(BUTTON_HOVER_BG);
             }
 
             @Override
-            public void mouseExited(MouseEvent event) {
+            public void mouseExited(MouseEvent e) {
                 button.setBackground(Color.WHITE);
             }
         });
         return button;
     }
 
-    private static void paintPlaceholder(Graphics graphics, JTextField field, String placeholder,
-                                         boolean isEmpty) {
+    private static void paintPlaceholder(Graphics g, JTextField field, String placeholder, boolean isEmpty) {
         if (!isEmpty) {
             return;
         }
-        Graphics2D g2 = (Graphics2D) graphics.create();
+        Graphics2D g2 = (Graphics2D) g.create();
         try {
             g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
             g2.setColor(PLACEHOLDER_COLOR);
@@ -209,9 +217,9 @@ public final class RegistrationPanel extends JPanel {
         }
 
         @Override
-        protected void paintComponent(Graphics graphics) {
-            super.paintComponent(graphics);
-            paintPlaceholder(graphics, this, placeholder, getText().isEmpty());
+        protected void paintComponent(Graphics g) {
+            super.paintComponent(g);
+            paintPlaceholder(g, this, placeholder, getText().isEmpty());
         }
     }
 
@@ -225,9 +233,9 @@ public final class RegistrationPanel extends JPanel {
         }
 
         @Override
-        protected void paintComponent(Graphics graphics) {
-            super.paintComponent(graphics);
-            paintPlaceholder(graphics, this, placeholder, getPassword().length == 0);
+        protected void paintComponent(Graphics g) {
+            super.paintComponent(g);
+            paintPlaceholder(g, this, placeholder, getPassword().length == 0);
         }
     }
 }

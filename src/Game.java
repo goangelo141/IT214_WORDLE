@@ -1,4 +1,10 @@
 package src;
+
+import src.panels.ForgotPasswordPanel;
+import src.panels.GuidePanel;
+import src.panels.HomePanel;
+import src.panels.LoginPanel;
+import src.panels.RegistrationPanel;
 import java.awt.*;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;

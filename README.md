@@ -11,7 +11,7 @@ With a JDK installed, compile and launch from this folder:
 
 ```text
 mkdir bin
-javac -cp "lib\sqlite-jdbc-3.54.1.0.jar" -d bin src\*.java
+javac -cp "lib\sqlite-jdbc-3.54.1.0.jar" -d bin src\*.java src\panels\*.java
 java -cp "bin;lib\sqlite-jdbc-3.54.1.0.jar" src.Game
 ```
 
