@@ -1,9 +1,6 @@
 package src;
 
-import java.sql.Connection;
-import java.sql.DriverManager;
-import java.sql.PreparedStatement;
-import java.sql.SQLException;
+import java.sql.*;
 
 public final class DatabaseManager {
     private static final String DATABASE_URL = "jdbc:sqlite:wordle.db";

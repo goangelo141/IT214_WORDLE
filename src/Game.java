@@ -1,16 +1,8 @@
 package src;
-import java.awt.BorderLayout;
-import java.awt.Color;
-import java.awt.Dimension;
-import java.awt.FlowLayout;
-import java.awt.Font;
-import java.awt.GridLayout;
-import java.awt.Insets;
+import java.awt.*;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
+import java.nio.file.*;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -20,18 +12,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Random;
 import java.util.Set;
-import javax.swing.BorderFactory;
-import javax.swing.Box;
-import javax.swing.BoxLayout;
-import javax.swing.JButton;
-import javax.swing.JFrame;
-import javax.swing.JLabel;
-import javax.swing.JOptionPane;
-import javax.swing.JPanel;
-import javax.swing.KeyStroke;
-import javax.swing.SwingConstants;
-import javax.swing.SwingUtilities;
-import javax.swing.UIManager;
+import javax.swing.*;
 
 public class Game {
     private static final int WORD_LENGTH = 5;
@@ -136,15 +117,53 @@ public class Game {
         frame.setMinimumSize(new Dimension(390, 650));
 
         LoginPanel loginPanel = new LoginPanel(
-            this::showGameScreen,
-            () -> {},
-            () -> {}
+            this::showHomeScreen,
+            this::showRegistrationScreen,
+            this::showForgotPasswordScreen
         );
 
         frame.setContentPane(loginPanel);
         frame.setSize(460, 690);
         frame.setLocationRelativeTo(null);
         frame.setVisible(true);
+    }
+
+    private void showRegistrationScreen() {
+        RegistrationPanel registrationPanel = new RegistrationPanel(
+            (username, password) -> showLoginScreen(),
+            this::showLoginScreen
+        );
+        frame.setContentPane(registrationPanel);
+        frame.revalidate();
+        frame.repaint();
+    }
+
+    private void showForgotPasswordScreen() {
+        ForgotPasswordPanel panel = new ForgotPasswordPanel(
+            (username, password) -> showLoginScreen(),
+            this::showLoginScreen
+        );
+        frame.setContentPane(panel);
+        frame.revalidate();
+        frame.repaint();
+    }
+
+    private void showHomeScreen() {
+        HomePanel homePanel = new HomePanel(
+            this::showGameScreen,
+            this::showGuideScreen,
+            () -> System.exit(0),
+            this::showLoginScreen
+        );
+        frame.setContentPane(homePanel);
+        frame.revalidate();
+        frame.repaint();
+    }
+
+    private void showGuideScreen() {
+        frame.setContentPane(new GuidePanel(this::showHomeScreen));
+        frame.revalidate();
+        frame.repaint();
     }
 
     private void showGameScreen() {
