@@ -1,9 +1,5 @@
 package src;
 
-import src.dao.UserDAO;
-import src.models.User;
-import src.utils.PasswordUtil;
-// Import statements for the panels 
 import src.panels.ForgotPasswordPanel;
 import src.panels.GuidePanel;
 import src.panels.HomePanel;
@@ -25,11 +21,6 @@ import java.util.Set;
 import javax.swing.*;
 
 public class Game {
-    // Static variable to hold the current logged-in user
-    private static User currentUser;
-    
-    private final DatabaseManager databaseManager;
-
     private static final int WORD_LENGTH = 5;
     private static final int MAX_ATTEMPTS = 6;
 
@@ -66,22 +57,7 @@ public class Game {
     public Game(List<String> words) {
         this.words = words;
         this.validWords = new HashSet<String>(words);
-
-    try {
-        this.databaseManager = new DatabaseManager();
-    } catch (Exception e) {
-        throw new RuntimeException("Failed to initialize database.", e);
-    }
-
-    showLoginScreen();
-}
-
-    public static User getCurrentUser() {
-    return currentUser;
-    }
-
-    public static void setCurrentUser(User user) {
-    currentUser = user;
+        showLoginScreen();
     }
 
     public static void main(String[] args) {
@@ -148,147 +124,27 @@ public class Game {
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         frame.setMinimumSize(new Dimension(390, 650));
 
-    // Create the login panel with callbacks for login, registration, and forgot password
-    final LoginPanel[] loginPanel = new LoginPanel[1];
+        LoginPanel loginPanel = new LoginPanel(
+            this::showHomeScreen,
+            this::showRegistrationScreen,
+            this::showForgotPasswordScreen
+        );
 
-    loginPanel[0] = new LoginPanel(
-        () -> handleLogin(loginPanel[0]),
-        this::showRegistrationScreen,
-        this::showForgotPasswordScreen
-    );
-
-        frame.setContentPane(loginPanel[0]);
-        // Changes are here
+        frame.setContentPane(loginPanel);
         frame.setSize(460, 690);
         frame.setLocationRelativeTo(null);
         frame.setVisible(true);
     }
-    // New method to handle login logic
-    private void handleLogin(LoginPanel panel) {
-
-    String username = panel.getUsername();
-    String password = new String(panel.getPassword());
-
-    if (username.isEmpty() || password.isEmpty()) {
-
-        JOptionPane.showMessageDialog(
-                frame,
-                "Please enter username and password.",
-                "Login Error",
-                JOptionPane.ERROR_MESSAGE);
-
-        return;
-    }
-
-    String hashedPassword =
-            PasswordUtil.hashPassword(password);
-
-    UserDAO dao = new UserDAO(databaseManager);
-
-    User user = null;
-
-    try {
-        if (dao.validateLogin(username, hashedPassword)) {
-           user = dao.getUserByUsername(username);
-        }
-    } catch (Exception e) {
-        JOptionPane.showMessageDialog(
-            frame,
-            e.getMessage(),
-            "Login Error",
-            JOptionPane.ERROR_MESSAGE
-        );
-        return;
-    }
-
-    if (user != null) {
-
-        setCurrentUser(user);
-
-        JOptionPane.showMessageDialog(
-                frame,
-                "Login Successful!",
-                "Success",
-                JOptionPane.INFORMATION_MESSAGE);
-
-        showHomeScreen();
-
-    } else {
-
-        JOptionPane.showMessageDialog(
-                frame,
-                "Invalid username or password.",
-                "Login Failed",
-                JOptionPane.ERROR_MESSAGE);
-    }
-}
-
-    // new method to handle registration logic
-    private void handleRegistration(String username, char[] passwordChars) {
-
-    String password = new String(passwordChars);
-
-    if (username.isEmpty() || password.isEmpty()) {
-
-        JOptionPane.showMessageDialog(
-            frame,
-            "All fields are required.",
-            "Registration Error",
-            JOptionPane.ERROR_MESSAGE);
-
-        return;
-    }
-
-    try {
-
-        UserDAO dao = new UserDAO(databaseManager);
-
-        if (dao.usernameExists(username)) {
-
-            JOptionPane.showMessageDialog(
-                frame,
-                "Username already exists.",
-                "Registration Error",
-                JOptionPane.ERROR_MESSAGE);
-
-            return;
-        }
-
-        String hashedPassword =
-                PasswordUtil.hashPassword(password);
-
-        dao.createUser(username, hashedPassword);
-
-        JOptionPane.showMessageDialog(
-            frame,
-            "Registration successful!",
-            "Success",
-            JOptionPane.INFORMATION_MESSAGE);
-
-        showLoginScreen();
-
-    } catch (Exception e) {
-
-        JOptionPane.showMessageDialog(
-            frame,
-            e.getMessage(),
-            "Registration Error",
-            JOptionPane.ERROR_MESSAGE);
-    }
-}
 
     private void showRegistrationScreen() {
-
-    RegistrationPanel registrationPanel =
-        new RegistrationPanel(
-            this::handleRegistration,
+        RegistrationPanel registrationPanel = new RegistrationPanel(
+            (username, password) -> showLoginScreen(),
             this::showLoginScreen
         );
-
-    frame.setContentPane(registrationPanel);
-    frame.revalidate();
-    frame.repaint();
-}
+        frame.setContentPane(registrationPanel);
+        frame.revalidate();
+        frame.repaint();
+    }
 
     private void showForgotPasswordScreen() {
         ForgotPasswordPanel panel = new ForgotPasswordPanel(
