@@ -68,6 +68,11 @@ public final class UserDAO {
         }
     }
 
+    // Returns true if a user with the supplied username exists, false otherwise.
+    public boolean usernameExists(String username) throws SQLException {
+        return getUserByUsername(username) != null;
+}
+
     /**
      * Compares the supplied encoded hash with the stored hash.
      * Password hashing and salted-hash verification must be handled by the caller.
