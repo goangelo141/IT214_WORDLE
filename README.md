@@ -35,3 +35,4 @@ case-insensitive; duplicates are ignored.
 
 Run the game from the project root so it can find `src/words.txt`. If the file
 is missing or contains an invalid entry, the game displays an error on startup.
+
