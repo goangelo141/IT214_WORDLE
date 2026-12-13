@@ -2,7 +2,9 @@ package src.panels;
 
 import java.awt.*;
 import java.awt.event.*;
+import java.util.Arrays;
 import java.util.Objects;
+import java.util.function.BiConsumer;
 import javax.swing.*;
 import javax.swing.plaf.basic.BasicButtonUI;
 import javax.swing.plaf.basic.BasicPasswordFieldUI;
@@ -26,7 +28,7 @@ public final class LoginPanel extends JPanel {
     private final PlaceholderTextField usernameField;
     private final PlaceholderPasswordField passwordField;
 
-    public LoginPanel(Runnable onLogin, Runnable onRegister, Runnable onForgotPassword) {
+    public LoginPanel(BiConsumer<String, char[]> onLogin, Runnable onRegister, Runnable onForgotPassword) {
         Objects.requireNonNull(onLogin, "onLogin");
         Objects.requireNonNull(onRegister, "onRegister");
         Objects.requireNonNull(onForgotPassword, "onForgotPassword");
@@ -68,11 +70,11 @@ public final class LoginPanel extends JPanel {
         form.add(linksRow);
         form.add(Box.createVerticalStrut(38));
 
-        JButton enterButton = createEnterButton(onLogin);
+        JButton enterButton = createEnterButton(() -> submitLogin(onLogin));
         form.add(enterButton);
 
         usernameField.addActionListener(e -> passwordField.requestFocusInWindow());
-        passwordField.addActionListener(e -> onLogin.run());
+        passwordField.addActionListener(e -> submitLogin(onLogin));
 
         GridBagConstraints gbc = new GridBagConstraints();
         gbc.gridx = 0;
@@ -96,6 +98,16 @@ public final class LoginPanel extends JPanel {
 
     public char[] getPassword() {
         return passwordField.getPassword();
+    }
+
+    private void submitLogin(BiConsumer<String, char[]> onLogin) {
+        char[] password = getPassword();
+        try {
+            onLogin.accept(getUsername(), password);
+        } finally {
+            Arrays.fill(password, '\0');
+            passwordField.setText("");
+        }
     }
 
     private void configureInputField(JTextField field) {

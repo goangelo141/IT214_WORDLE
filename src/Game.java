@@ -9,7 +9,11 @@ import java.awt.*;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.sql.SQLException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -49,6 +53,7 @@ public class Game {
     private int attempts;
     private int currentStreak;
     private boolean gameOver;
+    private User activeUser;
 
     private enum TileState {
         EMPTY, ABSENT, PRESENT, CORRECT
@@ -125,7 +130,7 @@ public class Game {
         frame.setMinimumSize(new Dimension(390, 650));
 
         LoginPanel loginPanel = new LoginPanel(
-            this::showHomeScreen,
+            this::handleLogin,
             this::showRegistrationScreen,
             this::showForgotPasswordScreen
         );
@@ -134,6 +139,72 @@ public class Game {
         frame.setSize(460, 690);
         frame.setLocationRelativeTo(null);
         frame.setVisible(true);
+    }
+
+    private void handleLogin(String username, char[] password) {
+        try {
+            String passwordHash = hashPassword(password);
+            UserDAO userDAO = new UserDAO(new DatabaseManager());
+            if (!userDAO.validateLogin(username, passwordHash)) {
+                showInvalidCredentialsDialog();
+                return;
+            }
+
+            User user = userDAO.getUserByUsername(username);
+            if (user == null) {
+                showInvalidCredentialsDialog();
+                return;
+            }
+
+            activeUser = user;
+            JOptionPane.showMessageDialog(
+                frame,
+                "Login successful.",
+                "Login successful",
+                JOptionPane.INFORMATION_MESSAGE
+            );
+            showHomeScreen();
+        } catch (SQLException exception) {
+            JOptionPane.showMessageDialog(
+                frame,
+                "Could not log in: " + exception.getMessage(),
+                "Login error",
+                JOptionPane.ERROR_MESSAGE
+            );
+        } catch (NoSuchAlgorithmException exception) {
+            JOptionPane.showMessageDialog(
+                frame,
+                "Could not verify the password: " + exception.getMessage(),
+                "Login error",
+                JOptionPane.ERROR_MESSAGE
+            );
+        }
+    }
+
+    private void showInvalidCredentialsDialog() {
+        JOptionPane.showMessageDialog(
+            frame,
+            "Invalid username or password.",
+            "Login failed",
+            JOptionPane.ERROR_MESSAGE
+        );
+    }
+
+    private static String hashPassword(char[] password) throws NoSuchAlgorithmException {
+        byte[] passwordBytes = new String(password).getBytes(StandardCharsets.UTF_8);
+        try {
+            byte[] hash = MessageDigest.getInstance("SHA-256").digest(passwordBytes);
+            char[] hexDigits = "0123456789abcdef".toCharArray();
+            char[] encodedHash = new char[hash.length * 2];
+            for (int index = 0; index < hash.length; index++) {
+                int value = hash[index] & 0xff;
+                encodedHash[index * 2] = hexDigits[value >>> 4];
+                encodedHash[index * 2 + 1] = hexDigits[value & 0x0f];
+            }
+            return new String(encodedHash);
+        } finally {
+            Arrays.fill(passwordBytes, (byte) 0);
+        }
     }
 
     private void showRegistrationScreen() {
@@ -157,15 +228,24 @@ public class Game {
     }
 
     private void showHomeScreen() {
+        if (activeUser == null) {
+            showLoginScreen();
+            return;
+        }
         HomePanel homePanel = new HomePanel(
             this::showGameScreen,
             this::showGuideScreen,
             () -> System.exit(0),
-            this::showLoginScreen
+            this::logout
         );
         frame.setContentPane(homePanel);
         frame.revalidate();
         frame.repaint();
+    }
+
+    private void logout() {
+        activeUser = null;
+        showLoginScreen();
     }
 
     private void showGuideScreen() {
