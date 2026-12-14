@@ -2,6 +2,7 @@ package src;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.sql.*;
 import java.util.Objects;
 
@@ -12,13 +13,53 @@ public final class UserDAO {
         this.databaseManager = Objects.requireNonNull(databaseManager, "databaseManager");
     }
 
-    public void createUser(String username, String passwordHash) throws SQLException {
+    public void createUser(String username, String password) throws SQLException {
+        String normalizedUsername = username == null ? "" : username.trim();
+        if (normalizedUsername.isEmpty()) {
+            throw new IllegalArgumentException("Username cannot be empty");
+        }
+        if (password == null || password.trim().isEmpty()) {
+            throw new IllegalArgumentException("Password cannot be empty");
+        }
+        if (getUserByUsername(normalizedUsername) != null) {
+            throw new SQLException("Username already exists");
+        }
+
         String sql = "INSERT INTO users (username, password_hash) VALUES (?, ?)";
         try (Connection connection = databaseManager.getConnection();
              PreparedStatement statement = connection.prepareStatement(sql)) {
-            statement.setString(1, username);
-            statement.setString(2, passwordHash);
+            statement.setString(1, normalizedUsername);
+            statement.setString(2, hashPassword(password));
             statement.executeUpdate();
+        } catch (SQLException exception) {
+            if (usernameExists(normalizedUsername)) {
+                throw new SQLException("Username already exists", exception);
+            }
+            throw exception;
+        }
+    }
+
+    public boolean usernameExists(String username) throws SQLException {
+        if (username == null || username.trim().isEmpty()) {
+            return false;
+        }
+        return getUserByUsername(username.trim()) != null;
+    }
+
+    private static String hashPassword(String password) throws SQLException {
+        try {
+            byte[] hash = MessageDigest.getInstance("SHA-256")
+                .digest(password.getBytes(StandardCharsets.UTF_8));
+            char[] hexDigits = "0123456789abcdef".toCharArray();
+            char[] encodedHash = new char[hash.length * 2];
+            for (int index = 0; index < hash.length; index++) {
+                int value = hash[index] & 0xff;
+                encodedHash[index * 2] = hexDigits[value >>> 4];
+                encodedHash[index * 2 + 1] = hexDigits[value & 0x0f];
+            }
+            return new String(encodedHash);
+        } catch (NoSuchAlgorithmException exception) {
+            throw new SQLException("Could not hash the password", exception);
         }
     }
 
@@ -57,6 +98,18 @@ public final class UserDAO {
         }
     }
 
+    public boolean updatePasswordHash(String username, int currentStreak, String passwordHash)
+        throws SQLException {
+        String sql = "UPDATE users SET password_hash = ? WHERE username = ? AND streak = ?";
+        try (Connection connection = databaseManager.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, passwordHash);
+            statement.setString(2, username);
+            statement.setInt(3, currentStreak);
+            return statement.executeUpdate() > 0;
+        }
+    }
+
     public void updateStats(int userId, int gamesPlayed, int wins) throws SQLException {
         String sql = "UPDATE users SET games_played = ?, wins = ? WHERE id = ?";
         try (Connection connection = databaseManager.getConnection();
@@ -64,6 +117,18 @@ public final class UserDAO {
             statement.setInt(1, gamesPlayed);
             statement.setInt(2, wins);
             statement.setInt(3, userId);
+            requireUpdatedUser(statement.executeUpdate(), userId);
+        }
+    }
+
+    public void updateGameStats(int userId, int gamesPlayed, int wins, int streak) throws SQLException {
+        String sql = "UPDATE users SET games_played = ?, wins = ?, streak = ? WHERE id = ?";
+        try (Connection connection = databaseManager.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setInt(1, gamesPlayed);
+            statement.setInt(2, wins);
+            statement.setInt(3, streak);
+            statement.setInt(4, userId);
             requireUpdatedUser(statement.executeUpdate(), userId);
         }
     }

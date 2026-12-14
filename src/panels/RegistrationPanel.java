@@ -2,6 +2,7 @@ package src.panels;
 
 import java.awt.*;
 import java.awt.event.*;
+import java.util.Arrays;
 import java.util.Objects;
 import java.util.function.BiConsumer;
 import javax.swing.*;
@@ -23,6 +24,7 @@ public final class RegistrationPanel extends JPanel {
 
     private final PlaceholderTextField usernameField;
     private final PlaceholderPasswordField passwordField;
+    private final PlaceholderPasswordField confirmPasswordField;
 
     public RegistrationPanel(BiConsumer<String, char[]> onRegister, Runnable onBack) {
         Objects.requireNonNull(onRegister, "onRegister");
@@ -52,10 +54,12 @@ public final class RegistrationPanel extends JPanel {
         form.add(passwordField);
         form.add(Box.createVerticalStrut(18));
 
-        JButton registerButton = createActionButton("REGISTER", () -> onRegister.accept(
-            usernameField.getText().trim(),
-            passwordField.getPassword()
-        ));
+        confirmPasswordField = new PlaceholderPasswordField("Confirm Password");
+        configureInputField(confirmPasswordField);
+        form.add(confirmPasswordField);
+        form.add(Box.createVerticalStrut(18));
+
+        JButton registerButton = createActionButton("REGISTER", () -> submitRegistration(onRegister));
         form.add(registerButton);
         form.add(Box.createVerticalStrut(30));
 
@@ -65,10 +69,80 @@ public final class RegistrationPanel extends JPanel {
         addCenteredForm(form);
 
         usernameField.addActionListener(event -> passwordField.requestFocusInWindow());
-        passwordField.addActionListener(event -> onRegister.accept(
-            usernameField.getText().trim(),
-            passwordField.getPassword()
-        ));
+        passwordField.addActionListener(event -> confirmPasswordField.requestFocusInWindow());
+        confirmPasswordField.addActionListener(event -> submitRegistration(onRegister));
+    }
+
+    public String getUsername() {
+        return usernameField.getText().trim();
+    }
+
+    public char[] getPassword() {
+        return passwordField.getPassword();
+    }
+
+    private void submitRegistration(BiConsumer<String, char[]> onRegister) {
+        String username = getUsername();
+        char[] password = getPassword();
+        char[] confirmation = confirmPasswordField.getPassword();
+
+        if (username.isEmpty()) {
+            Arrays.fill(password, '\0');
+            Arrays.fill(confirmation, '\0');
+            passwordField.setText("");
+            confirmPasswordField.setText("");
+            JOptionPane.showMessageDialog(
+                this,
+                "Enter a username.",
+                "Missing information",
+                JOptionPane.INFORMATION_MESSAGE
+            );
+            return;
+        }
+
+        if (password.length == 0) {
+            Arrays.fill(confirmation, '\0');
+            JOptionPane.showMessageDialog(
+                this,
+                "Enter a password.",
+                "Missing information",
+                JOptionPane.INFORMATION_MESSAGE
+            );
+            return;
+        }
+
+        if (confirmation.length == 0) {
+            Arrays.fill(password, '\0');
+            JOptionPane.showMessageDialog(
+                this,
+                "Confirm your password.",
+                "Missing information",
+                JOptionPane.INFORMATION_MESSAGE
+            );
+            return;
+        }
+
+        if (!Arrays.equals(password, confirmation)) {
+            Arrays.fill(password, '\0');
+            Arrays.fill(confirmation, '\0');
+            confirmPasswordField.setText("");
+            JOptionPane.showMessageDialog(
+                this,
+                "Passwords do not match.",
+                "Password mismatch",
+                JOptionPane.ERROR_MESSAGE
+            );
+            return;
+        }
+
+        try {
+            onRegister.accept(username, password);
+        } finally {
+            Arrays.fill(password, '\0');
+            Arrays.fill(confirmation, '\0');
+            passwordField.setText("");
+            confirmPasswordField.setText("");
+        }
     }
 
     private void addCenteredForm(JPanel form) {

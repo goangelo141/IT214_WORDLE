@@ -13,6 +13,15 @@ public final class HomePanel extends JPanel {
     private static final Color BUTTON_HOVER_BG = new Color(230, 230, 230);
 
     public HomePanel(Runnable onPlay, Runnable onGuide, Runnable onExit, Runnable onLogout) {
+        this(null, 0, onPlay, onGuide, onExit, onLogout);
+    }
+
+    public HomePanel(String username, Runnable onPlay, Runnable onGuide, Runnable onExit, Runnable onLogout) {
+        this(username, 0, onPlay, onGuide, onExit, onLogout);
+    }
+
+    public HomePanel(String username, int gamesPlayed, Runnable onPlay, Runnable onGuide,
+                     Runnable onExit, Runnable onLogout) {
         Objects.requireNonNull(onPlay, "onPlay");
         Objects.requireNonNull(onGuide, "onGuide");
         Objects.requireNonNull(onExit, "onExit");
@@ -20,15 +29,39 @@ public final class HomePanel extends JPanel {
 
         setBackground(BACKGROUND);
         setLayout(new BorderLayout());
-        add(createHeader(onLogout), BorderLayout.NORTH);
+        add(createHeader(username, gamesPlayed, onLogout), BorderLayout.NORTH);
         add(createMenu(onPlay, onGuide, onExit), BorderLayout.CENTER);
     }
 
-    private JPanel createHeader(Runnable onLogout) {
-        JPanel header = new JPanel(new FlowLayout(FlowLayout.RIGHT, 14, 14));
+    private JPanel createHeader(String username, int gamesPlayed, Runnable onLogout) {
+        JPanel header = new JPanel(new BorderLayout());
         header.setBackground(BACKGROUND);
-        header.add(createTextLink("Log Out", onLogout));
+
+        JPanel userPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 14, 14));
+        userPanel.setBackground(BACKGROUND);
+        if (username != null && !username.trim().isEmpty()) {
+            JPanel accountInfo = new JPanel();
+            accountInfo.setBackground(BACKGROUND);
+            accountInfo.setLayout(new BoxLayout(accountInfo, BoxLayout.Y_AXIS));
+            accountInfo.add(createAccountInfoLabel("User: " + username));
+            accountInfo.add(createAccountInfoLabel("Games Played: " + gamesPlayed));
+            userPanel.add(accountInfo);
+        }
+
+        JPanel logoutPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 14, 14));
+        logoutPanel.setBackground(BACKGROUND);
+        logoutPanel.add(createTextLink("Log Out", onLogout));
+
+        header.add(userPanel, BorderLayout.WEST);
+        header.add(logoutPanel, BorderLayout.EAST);
         return header;
+    }
+
+    private JLabel createAccountInfoLabel(String text) {
+        JLabel label = new JLabel(text);
+        label.setForeground(Color.WHITE);
+        label.setFont(new Font("Arial", Font.PLAIN, 15));
+        return label;
     }
 
     private JPanel createMenu(Runnable onPlay, Runnable onGuide, Runnable onExit) {

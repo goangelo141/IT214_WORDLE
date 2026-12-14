@@ -2,8 +2,8 @@ package src.panels;
 
 import java.awt.*;
 import java.awt.event.*;
+import java.util.Arrays;
 import java.util.Objects;
-import java.util.function.BiConsumer;
 import javax.swing.*;
 import javax.swing.plaf.basic.BasicButtonUI;
 import javax.swing.plaf.basic.BasicPasswordFieldUI;
@@ -24,11 +24,12 @@ public final class ForgotPasswordPanel extends JPanel {
     private final PlaceholderTextField usernameField;
     private final PlaceholderTextField streakField;
     private final PlaceholderPasswordField passwordField;
+    private final PlaceholderPasswordField confirmPasswordField;
     private final CardLayout stepLayout;
     private final JPanel steps;
-    private final BiConsumer<String, char[]> onReset;
+    private final PasswordResetHandler onReset;
 
-    public ForgotPasswordPanel(BiConsumer<String, char[]> onReset, Runnable onBack) {
+    public ForgotPasswordPanel(PasswordResetHandler onReset, Runnable onBack) {
         this.onReset = Objects.requireNonNull(onReset, "onReset");
         Objects.requireNonNull(onBack, "onBack");
 
@@ -55,6 +56,9 @@ public final class ForgotPasswordPanel extends JPanel {
         passwordField = new PlaceholderPasswordField("New Password");
         configureInputField(passwordField);
 
+        confirmPasswordField = new PlaceholderPasswordField("Confirm New Password");
+        configureInputField(confirmPasswordField);
+
         stepLayout = new CardLayout();
         steps = new JPanel(stepLayout);
         steps.setBackground(BACKGROUND);
@@ -70,7 +74,8 @@ public final class ForgotPasswordPanel extends JPanel {
 
         usernameField.addActionListener(event -> streakField.requestFocusInWindow());
         streakField.addActionListener(event -> showNewPasswordStep());
-        passwordField.addActionListener(event -> finishReset());
+        passwordField.addActionListener(event -> confirmPasswordField.requestFocusInWindow());
+        confirmPasswordField.addActionListener(event -> finishReset());
     }
 
     private JPanel createVerificationStep() {
@@ -94,6 +99,8 @@ public final class ForgotPasswordPanel extends JPanel {
         step.add(createStepDescription("Choose a new password for your account."));
         step.add(Box.createVerticalStrut(18));
         step.add(passwordField);
+        step.add(Box.createVerticalStrut(18));
+        step.add(confirmPasswordField);
         step.add(Box.createVerticalStrut(38));
         step.add(createActionButton("RESET PASSWORD", 220, this::finishReset));
         step.add(Box.createVerticalStrut(18));
@@ -116,11 +123,26 @@ public final class ForgotPasswordPanel extends JPanel {
     }
 
     private void showNewPasswordStep() {
-        if (usernameField.getText().trim().isEmpty() || streakField.getText().trim().isEmpty()) {
+        String username = usernameField.getText().trim();
+        String streakText = streakField.getText().trim();
+        if (username.isEmpty() || streakText.isEmpty()) {
             JOptionPane.showMessageDialog(
                 this,
                 "Enter your username and current win streak.",
                 "Missing information",
+                JOptionPane.INFORMATION_MESSAGE
+            );
+            return;
+        }
+        try {
+            if (Integer.parseInt(streakText) < 0) {
+                throw new NumberFormatException();
+            }
+        } catch (NumberFormatException exception) {
+            JOptionPane.showMessageDialog(
+                this,
+                "Enter a valid current win streak.",
+                "Invalid information",
                 JOptionPane.INFORMATION_MESSAGE
             );
             return;
@@ -130,7 +152,10 @@ public final class ForgotPasswordPanel extends JPanel {
     }
 
     private void finishReset() {
-        if (passwordField.getPassword().length == 0) {
+        char[] password = passwordField.getPassword();
+        char[] confirmation = confirmPasswordField.getPassword();
+        if (password.length == 0) {
+            Arrays.fill(confirmation, '\0');
             JOptionPane.showMessageDialog(
                 this,
                 "Enter a new password.",
@@ -139,7 +164,45 @@ public final class ForgotPasswordPanel extends JPanel {
             );
             return;
         }
-        onReset.accept(usernameField.getText().trim(), passwordField.getPassword());
+        if (confirmation.length == 0) {
+            Arrays.fill(password, '\0');
+            JOptionPane.showMessageDialog(
+                this,
+                "Confirm your new password.",
+                "Missing information",
+                JOptionPane.INFORMATION_MESSAGE
+            );
+            return;
+        }
+        if (!Arrays.equals(password, confirmation)) {
+            Arrays.fill(password, '\0');
+            Arrays.fill(confirmation, '\0');
+            confirmPasswordField.setText("");
+            JOptionPane.showMessageDialog(
+                this,
+                "Passwords do not match.",
+                "Password mismatch",
+                JOptionPane.ERROR_MESSAGE
+            );
+            return;
+        }
+        try {
+            onReset.reset(
+                usernameField.getText().trim(),
+                Integer.parseInt(streakField.getText().trim()),
+                password
+            );
+        } finally {
+            Arrays.fill(password, '\0');
+            Arrays.fill(confirmation, '\0');
+            passwordField.setText("");
+            confirmPasswordField.setText("");
+        }
+    }
+
+    @FunctionalInterface
+    public interface PasswordResetHandler {
+        void reset(String username, int currentStreak, char[] newPassword);
     }
 
     private void addCenteredForm(JPanel form) {

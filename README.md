@@ -21,10 +21,10 @@ current working directory) and initialize the `users` table, then pass it to
 `UserDAO` to access user records. Database methods propagate `SQLException` so
 the application can report database failures.
 
-`UserDAO.validateLogin` compares an already-encoded hash with the stored hash;
-it does not hash passwords. Use a password-hashing algorithm with a unique salt
-and verify the submitted password against the stored encoded hash in the
-authentication layer. Do not store or compare plaintext passwords.
+`UserDAO.createUser` hashes passwords with SHA-256 before storing them and
+rejects empty or duplicate usernames. `UserDAO.validateLogin` compares an
+already-encoded hash with the stored hash; the authentication layer hashes the
+submitted password before calling it. Do not store or compare plaintext passwords.
 
 Use the keyboard or the on-screen keys to enter a guess. Press Enter to submit,
 Backspace or DEL to remove a letter, and **New game** to start over. Guesses

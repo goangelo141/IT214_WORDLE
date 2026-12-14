@@ -52,6 +52,8 @@ public class Game {
     private String answer;
     private int attempts;
     private int currentStreak;
+    private int currentGamesPlayed;
+    private int currentWins;
     private boolean gameOver;
     private User activeUser;
 
@@ -157,6 +159,10 @@ public class Game {
             }
 
             activeUser = user;
+            currentStreak = activeUser.getStreak();
+            currentGamesPlayed = activeUser.getGamesPlayed();
+            currentWins = activeUser.getWins();
+            updateStreakDisplay();
             JOptionPane.showMessageDialog(
                 frame,
                 "Login successful.",
@@ -209,7 +215,7 @@ public class Game {
 
     private void showRegistrationScreen() {
         RegistrationPanel registrationPanel = new RegistrationPanel(
-            (username, password) -> showLoginScreen(),
+            this::handleRegistration,
             this::showLoginScreen
         );
         frame.setContentPane(registrationPanel);
@@ -217,14 +223,83 @@ public class Game {
         frame.repaint();
     }
 
+    private void handleRegistration(String username, char[] password) {
+        try {
+            UserDAO userDAO = new UserDAO(new DatabaseManager());
+            userDAO.createUser(username, new String(password));
+            JOptionPane.showMessageDialog(
+                frame,
+                "Registration successful.",
+                "Registration successful",
+                JOptionPane.INFORMATION_MESSAGE
+            );
+            showLoginScreen();
+        } catch (IllegalArgumentException exception) {
+            JOptionPane.showMessageDialog(
+                frame,
+                exception.getMessage(),
+                "Registration error",
+                JOptionPane.ERROR_MESSAGE
+            );
+        } catch (SQLException exception) {
+            String message = "Username already exists."
+                .equals(exception.getMessage())
+                ? "That username is already taken."
+                : "Could not register: " + exception.getMessage();
+            JOptionPane.showMessageDialog(
+                frame,
+                message,
+                "Registration error",
+                JOptionPane.ERROR_MESSAGE
+            );
+        }
+    }
+
     private void showForgotPasswordScreen() {
         ForgotPasswordPanel panel = new ForgotPasswordPanel(
-            (username, password) -> showLoginScreen(),
+            this::handlePasswordReset,
             this::showLoginScreen
         );
         frame.setContentPane(panel);
         frame.revalidate();
         frame.repaint();
+    }
+
+    private void handlePasswordReset(String username, int currentStreak, char[] newPassword) {
+        try {
+            String passwordHash = hashPassword(newPassword);
+            UserDAO userDAO = new UserDAO(new DatabaseManager());
+            if (!userDAO.updatePasswordHash(username, currentStreak, passwordHash)) {
+                JOptionPane.showMessageDialog(
+                    frame,
+                    "The username or current win streak does not match.",
+                    "Password reset failed",
+                    JOptionPane.ERROR_MESSAGE
+                );
+                return;
+            }
+            JOptionPane.showMessageDialog(
+                frame,
+                "Password reset successful.",
+                "Password reset successful",
+                JOptionPane.INFORMATION_MESSAGE
+            );
+            showLoginScreen();
+        } catch (SQLException exception) {
+            JOptionPane.showMessageDialog(
+                frame,
+                "Could not reset the password: " + exception.getMessage(),
+                "Password reset error",
+                JOptionPane.ERROR_MESSAGE
+            );
+        } catch (NoSuchAlgorithmException exception) {
+            JOptionPane.showMessageDialog(
+                frame,
+                "Could not hash the new password: " + exception.getMessage(),
+                "Password reset error",
+                JOptionPane.ERROR_MESSAGE
+            );
+        }
     }
 
     private void showHomeScreen() {
@@ -233,6 +308,8 @@ public class Game {
             return;
         }
         HomePanel homePanel = new HomePanel(
+            activeUser.getUsername(),
+            currentGamesPlayed,
             this::showGameScreen,
             this::showGuideScreen,
             () -> System.exit(0),
@@ -245,6 +322,10 @@ public class Game {
 
     private void logout() {
         activeUser = null;
+        currentStreak = 0;
+        currentGamesPlayed = 0;
+        currentWins = 0;
+        updateStreakDisplay();
         showLoginScreen();
     }
 
@@ -484,15 +565,41 @@ public class Game {
         if (guess.equals(answer.toLowerCase(Locale.ROOT))) {
             gameOver = true;
             currentStreak++;
+            currentGamesPlayed++;
+            currentWins++;
             updateStreakDisplay();
+            persistCompletedGame();
             setStatus("Great job! You got it.", Color.WHITE);
         } else if (attempts == MAX_ATTEMPTS) {
             gameOver = true;
             currentStreak = 0;
+            currentGamesPlayed++;
             updateStreakDisplay();
+            persistCompletedGame();
             setStatus("The word was " + answer, Color.WHITE);
         } else {
             setStatus("Try again  •  " + (MAX_ATTEMPTS - attempts) + " guesses left", Color.WHITE);
+        }
+    }
+
+    private void persistCompletedGame() {
+        if (activeUser == null) {
+            return;
+        }
+        try {
+            new UserDAO(new DatabaseManager()).updateGameStats(
+                activeUser.getId(),
+                currentGamesPlayed,
+                currentWins,
+                currentStreak
+            );
+        } catch (SQLException exception) {
+            JOptionPane.showMessageDialog(
+                frame,
+                "Could not save the streak: " + exception.getMessage(),
+                "Database error",
+                JOptionPane.ERROR_MESSAGE
+            );
         }
     }
 
